@@ -15,6 +15,11 @@ class Admin extends Authenticatable
 
     protected $guard = 'admin';
 
+    protected function casts(): array
+    {
+        return ['last_active_at' => 'datetime'];
+    }
+
     /*
     |--------------------------------------------------------------------------
     | GLOBAL VARIABLES

@@ -89,6 +89,13 @@ class Product extends Model
     | SCOPES
     |--------------------------------------------------------------------------
     */
+    public function scopeAvailableAtBranch(Builder $query, Branch $branch): Builder
+    {
+        return $query->active()->whereHas('branchProducts', fn (Builder $stock) => $stock
+            ->where('branch_id', $branch->id)
+            ->where('availability', 'available'));
+    }
+
     public function scopeActive(Builder $builder)
     {
         $builder->where('status', 'active');
@@ -125,6 +132,11 @@ class Product extends Model
         }
 
         return asset('storage/' . $this->image);
+    }
+
+    public function getSellingPriceAttribute(): float
+    {
+        return (float) ($this->compare_price ?: $this->price);
     }
 
     public function getSalePercentAttribute()

@@ -9,8 +9,8 @@ test('password can be updated', function () {
     $response = $this
         ->actingAs($user)
         ->from('/profile')
-        ->put('/password', [
-            'current_password' => 'password',
+        ->put('/en/password', [
+            'current_password' => '12345678',
             'password' => 'new-password',
             'password_confirmation' => 'new-password',
         ]);
@@ -28,7 +28,7 @@ test('correct password must be provided to update password', function () {
     $response = $this
         ->actingAs($user)
         ->from('/profile')
-        ->put('/password', [
+        ->put('/en/password', [
             'current_password' => 'wrong-password',
             'password' => 'new-password',
             'password_confirmation' => 'new-password',

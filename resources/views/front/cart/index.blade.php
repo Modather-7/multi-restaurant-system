@@ -1,7 +1,8 @@
 <x-front-layout title="Cart">
 
-    <section class="cart-page dots-bg">
+    <section class="cart-page dots-bg" data-cart-currency="{{ config('app.currency', 'EGP') }}" data-csrf="{{ csrf_token() }}">
         <div class="container">
+            <p class="alert alert-danger" data-cart-error role="alert" hidden>{{ __('Could not update your cart. Please try again.') }}</p>
             <div class="row g-4" id="cart-wrapper">
 
                 @if ($cart->get()->isEmpty())
@@ -33,12 +34,15 @@
 
                             @foreach ($cart->get() as $item)
                                 <div class="cart-item"
-                                    id="{{ $item->id }}"
-                                    data-price="{{ $item->product->compare_price ?: $item->product->price }}">
+                                    data-cart-url="{{ route('restaurant.cart.update', [$restaurant, $branch, $item]) }}"
+                                    data-price="{{ $item->product->selling_price }}">
 
                                     {{-- IMAGE --}}
                                     <div class="cart-item-image">
-                                        <img src="{{ $item->product->image_url }}" alt="">
+                                        <i class="lni lni-dinner" aria-hidden="true"></i>
+                                        @if ($item->product->image)
+                                            <img src="{{ $item->product->image_url }}" alt="" onerror="this.hidden = true">
+                                        @endif
                                     </div>
 
                                     {{-- INFO --}}
@@ -58,27 +62,27 @@
                                     </div>
 
                                     {{-- QUANTITY --}}
-                                    <div class="cart-quantity">
-                                        <button type="button" class="qty-minus">-</button>
+                                    <div class="cart-quantity" dir="ltr">
+                                        <button type="button" class="qty-minus" aria-label="{{ __('Decrease quantity') }}" @disabled($item->quantity <= 1)>−</button>
 
                                         <input type="text"
                                             value="{{ $item->quantity }}"
                                             class="item-quantity"
-                                            data-id="{{ $item->id }}"
+                                            aria-label="{{ __('Quantity') }}"
                                             readonly>
 
-                                        <button type="button" class="qty-plus">+</button>
+                                        <button type="button" class="qty-plus" aria-label="{{ __('Increase quantity') }}" @disabled($item->quantity >= 50)>+</button>
                                     </div>
 
                                     {{-- TOTAL --}}
                                     <div class="cart-total">
-                                        {{ App\Helpers\Currency::format($item->quantity * ($item->product->compare_price ?: $item->product->price)) }}
+                                        {{ App\Helpers\Currency::format($item->quantity * $item->product->selling_price) }}
                                     </div>
 
                                     {{-- REMOVE --}}
                                     <div class="cart-remove">
-                                        <button type="button" class="remove-item" data-id="{{ $item->id }}">
-                                            <i class="lni lni-trash-can"></i>
+                                        <button type="button" class="remove-item" aria-label="{{ __('Remove item') }} — {{ $item->product->name }}">
+                                            <i class="lni lni-trash-can" aria-hidden="true"></i>
                                         </button>
                                     </div>
 
@@ -98,23 +102,16 @@
 
                             <div class="summary-row">
                                 <span>{{ trans('Subtotal') }}</span>
-                                <span>{{ App\Helpers\Currency::format($cart->total()) }}</span>
-                            </div>
-
-                            <div class="summary-row">
-                                <span>{{ trans('Delivery') }}</span>
-                                <span>Free</span>
+                                <span data-cart-total>{{ App\Helpers\Currency::format($cart->total()) }}</span>
                             </div>
 
                             <div class="summary-row total">
                                 <span>{{ trans('Total') }}</span>
-                                <span>{{ App\Helpers\Currency::format($cart->total()) }}</span>
+                                <span data-cart-total aria-live="polite">{{ App\Helpers\Currency::format($cart->total()) }}</span>
                             </div>
 
-                            <a href="{{ route('restaurant.checkout', [$restaurant, $branch]) }}">
-                                <button class="checkout-btn">
-                                    {{ trans('Proceed to Checkout') }}
-                                </button>
+                            <a class="checkout-btn" data-cart-checkout href="{{ route('restaurant.checkout', [$restaurant, $branch]) }}">
+                                {{ trans('Proceed to Checkout') }}
                             </a>
 
                         </div>
@@ -129,20 +126,13 @@
     </section>
 
     @push('scripts')
-        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-
         @vite(['resources/js/cart.js'])
 
-        <script type="text/template" id="empty-cart-template">
-            @include('front.cart._empty')
-        </script>
-
-        <script>
-            const locale = "{{ app()->getLocale() }}";
-            const restaurant_slug = "{{ $restaurant->slug }}";
-            const branch_slug = "{{ $branch->name }}";
-            const csrf_token = "{{ csrf_token() }}";
-        </script>
+        <template id="empty-cart-template">
+            <div class="col-lg-8 mx-auto">
+                @include('front.cart._empty')
+            </div>
+        </template>
     @endpush
 
 </x-front-layout>

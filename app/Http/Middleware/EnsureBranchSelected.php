@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Helpers\CurrentBranchId;
+use App\Models\Branch;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,24 +18,15 @@ class EnsureBranchSelected
     public function handle(Request $request, Closure $next): Response
     {
         $restaurant = $request->route('restaurant');
-
+        $branch = $request->route('branch');
         $branchId = CurrentBranchId::getBranchId();
 
-        if (! $branchId) {
+        if (! $branch instanceof Branch
+            || (string) $branch->id !== (string) $branchId
+            || (string) $branch->restaurant_id !== (string) $restaurant->id
+            || $branch->status !== 'active') {
             return redirect()->route('restaurant.branches', $restaurant);
         }
-
-        $exists = $restaurant->branches()
-            ->where('id', $branchId)
-            ->where('status', 'active')
-            ->exists();
-
-        if (! $exists) {
-            return redirect()->route('restaurant.branches', $restaurant);
-        }
-
-
-
         return $next($request);
     }
 }

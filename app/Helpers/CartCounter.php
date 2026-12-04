@@ -2,15 +2,13 @@
 
 namespace App\Helpers;
 
-use App\Models\Cart;
+use App\Models\Branch;
+use App\Repositories\Cart\CartRepository;
 
 class CartCounter
 {
-    public static function count()
+    public static function count(?Branch $branch = null): int
     {
-        return Cart::where('cookie_id', request()->cookie('cart_id'))
-            ->forRestaurant()
-            ->forBranch()
-            ->sum('quantity');
+        return app(CartRepository::class)->count($branch);
     }
 }

@@ -1,63 +1,46 @@
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Select Location | FoodGrids</title>
-
-    @if(app()->getLocale() === 'ar')
-        <link rel="stylesheet" href="{{ asset('assets/css/bootstrap-rtl.min.css') }}">
-        <link rel="stylesheet" href="{{ asset('assets/css/main-rtl.css') }}">
-    @else
-        <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
-        <link rel="stylesheet" href="{{ asset('assets/css/main.css') }}">
-    @endif
-
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-    @vite(['resources/js/app.js'])
+    <title>{{ __('Select Location') }} | FoodGrids</title>
+    <link rel="stylesheet" href="{{ asset('assets/css/main.css') }}">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap">
 </head>
-
 <body class="foodgrids-branch-body dots-bg">
+    <main class="w-100">
+        <div class="container branch-container">
+            <div class="branch-minimal-header text-center mb-5">
+                <h1 class="branch-title">{{ __('Select Location') }}</h1>
+                <p class="branch-subtitle">{{ __('Choose a branch to view the menu and order') }}</p>
+            </div>
 
-    <div class="container branch-container">
+            <div class="row g-4 justify-content-center">
+                @forelse ($branches as $option)
+                    <form class="col-12 col-md-6" method="POST"
+                        action="{{ route('restaurant.branches.select', [$restaurant, $option]) }}">
+                        @csrf
+                        <input type="hidden" name="next" value="{{ $next }}">
+                        @if ($query !== '')
+                            <input type="hidden" name="q" value="{{ $query }}">
+                        @endif
 
-        <div class="branch-minimal-header text-center mb-5">
-            <h1 class="branch-title">{{ trans('Select Location') }}</h1>
-            <p class="branch-subtitle">{{ trans('Choose a branch to view the menu and order') }}</p>
+                        <button class="restaurant-branch-row-card" type="submit">
+                            <span class="branch-details-area">
+                                <span class="branch-top-meta">
+                                    <bdi class="branch-card-name">{{ $option->name }}</bdi>
+                                </span>
+                            </span>
+                            <span class="branch-select-radio" aria-hidden="true">
+                                <span class="radio-circle-ui"></span>
+                            </span>
+                        </button>
+                    </form>
+                @empty
+                    <p class="text-center">{{ __('No branches are available right now.') }}</p>
+                @endforelse
+            </div>
         </div>
-
-        {{-- تقسيم الـ Grid: يعرض كرتين بجانب بعض في الشاشات الكبيرة وكرت واحد في الموبايل --}}
-        <div class="row g-4 justify-content-center">
-            @foreach ($branches as $branch)
-                <div class="col-12 col-md-6">
-
-                    <div class="restaurant-branch-row-card" onclick="document.getElementById('branch-form-{{ $branch->id }}').submit();">
-
-                        <form id="branch-form-{{ $branch->id }}" action="{{ route('restaurant.branches.select', [$restaurant, $branch]) }}" method="POST" class="d-none">
-                            @csrf
-                        </form>
-
-                        {{-- جانب البيانات --}}
-                        <div class="branch-details-area">
-                            <div class="branch-top-meta">
-                                <h3 class="branch-card-name">{{ $branch->name }}</h3>
-                                <span class="branch-status-badge open">Open</span>
-                            </div>
-                        </div>
-
-                        {{-- دائرة الاختيار (Radio UI) --}}
-                        <div class="branch-select-radio">
-                            <div class="radio-circle-ui"></div>
-                        </div>
-
-                    </div>
-
-                </div>
-            @endforeach
-        </div>
-    </div>
-
+    </main>
 </body>
 </html>

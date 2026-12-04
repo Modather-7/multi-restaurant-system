@@ -18,6 +18,8 @@ class Cart extends Model
     |--------------------------------------------------------------------------
     */
     public $incrementing = false;
+
+    protected $keyType = 'string';
     /*
     |--------------------------------------------------------------------------
     | CONFIGURATION
@@ -35,15 +37,17 @@ class Cart extends Model
     | STATIC FUNCTIONS
     |--------------------------------------------------------------------------
     */
-    public static function getCookieId()
+    public static function getCookieId(): string
     {
-        $minutes = 60*24*30;
-        $cookie_id = Cookie::get('cart_id');
-        if(!$cookie_id){
-            $cookie_id = Str::uuid();
-            Cookie::queue('cart_id', $cookie_id, $minutes); // expiry date
-        }
-        return $cookie_id;
+        return self::currentCookieId() ?? tap((string) Str::uuid(), function (string $id) {
+            request()->attributes->set('new_cart_id', $id);
+            Cookie::queue('cart_id', $id, 60 * 24 * 30);
+        });
+    }
+
+    public static function currentCookieId(): ?string
+    {
+        return request()->cookie('cart_id') ?? request()->attributes->get('new_cart_id');
     }
 
     // Cart Events (Observers)
@@ -54,7 +58,7 @@ class Cart extends Model
         static::observe(CartObserver::class);
 
         static::addGlobalScope('cookie_id', function (Builder $builder) {
-            $builder->where('cookie_id', '=', Cart::getCookieId());
+            $builder->where('cookie_id', self::currentCookieId());
         });
 
         // static::creating(function(Cart $cart){

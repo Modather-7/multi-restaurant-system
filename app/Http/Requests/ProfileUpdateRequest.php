@@ -21,7 +21,7 @@ class ProfileUpdateRequest extends FormRequest
             'last_name' => ['required', 'string', 'max:255'],
             'birthday' => ['nullable', 'date', 'before:today'],
             'gender' => ['in:male,female'],
-            'city' => ['required'],
+            'city' => ['required', 'string', 'max:255'],
             'email' => [
                 'required',
                 'string',

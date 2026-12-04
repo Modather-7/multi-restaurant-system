@@ -2,110 +2,100 @@
 
 namespace App\Repositories\Cart;
 
+use App\Models\Branch;
 use App\Models\Cart;
 use App\Models\Product;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
-use App\Helpers\CurrentBranchId;
 
 class CartModelRepository implements CartRepository
 {
-    protected $items;
+    private ?Collection $items = null;
 
-    public function __construct()
+    private ?int $quantity = null;
+
+    public function get(bool $lock = false): Collection
     {
-        $this->items = collect([]);
-    }
+        if (Cart::currentCookieId() === null) {
+            return collect();
+        }
 
-    public function get(): Collection
-    {
-        if(!$this->items->count()){
-
-            $branchId = CurrentBranchId::getBranchId();
-
-            $this->items = Cart::with('product')
-                ->where('cookie_id', request()->cookie('cart_id'))
-                ->where('restaurant_id', request()->route('restaurant')->id)
-                ->where('branch_id', $branchId)
+        if ($lock || $this->items === null) {
+            $this->items = $this->query()->whereHas('product')->with('product')
+                ->when($lock, fn (Builder $query) => $query->lockForUpdate())
                 ->get();
         }
 
         return $this->items;
     }
 
-    public function add(Product $product, $quantity = 1, $notes = null)
+    public function count(?Branch $branch = null): int
     {
-        $branchId = CurrentBranchId::getBranchId();
-
-        if (! $branchId) {
-           abort(403, 'Branch not selected');
+        if (Cart::currentCookieId() === null) {
+            return 0;
         }
 
-        $item = Cart::where('product_id', $product->id)
-                ->where('cookie_id', request()->cookie('cart_id'))
-                ->where('restaurant_id', request()->route('restaurant')->id)
-                ->where('branch_id', $branchId)
-                ->first();
-
-        if(! $item){
-            $cart = Cart::create([
-                'user_id' => Auth::id(),
-                'restaurant_id' => $product->restaurant_id,
-                'branch_id' => $branchId,
-                'product_id' => $product->id,
-                'quantity' => $quantity,
-                'notes' => $notes,
-            ]);
-            $this->get()->push($cart);
-            return $cart;
+        if ($branch !== null && request()->route('branch') === null) {
+            return (int) Cart::query()->forRestaurant()->where('branch_id', $branch->id)
+                ->whereHas('product')->sum('quantity');
         }
 
-        $item->increment('quantity', $quantity);
+        return $this->quantity ??= (int) ($this->items?->sum('quantity')
+            ?? $this->query()->whereHas('product')->sum('quantity'));
+    }
 
-        if ($notes) {
-            $item->update(['notes' => $notes]);
+    public function add(Product $product, $quantity = 1, $notes = null): Cart
+    {
+        Cart::getCookieId();
+
+        $item = $this->query()->firstOrCreate(['product_id' => $product->id], [
+            'user_id' => Auth::id(),
+            'restaurant_id' => request()->route('restaurant')->id,
+            'branch_id' => request()->route('branch')->id,
+            'quantity' => $quantity,
+            'notes' => $notes,
+        ]);
+
+        if (! $item->wasRecentlyCreated) {
+            $item->increment('quantity', $quantity, $notes ? ['notes' => $notes] : []);
         }
 
+        $this->reset();
         return $item;
     }
 
-    public function update($id, $quantity)
+    public function update($id, $quantity): void
     {
-        Cart::where('id',$id)
-            ->update([
-                'quantity' => $quantity,
-            ]);
+        $this->query()->whereKey($id)->update(['quantity' => $quantity]);
+        $this->reset();
     }
 
-    public function delete($id)
+    public function delete($id): void
     {
-        Cart::where('id', $id)
-            ->delete();
+        $this->query()->whereKey($id)->delete();
+        $this->reset();
     }
 
-    public function empty()
+    public function empty(): void
     {
-        $branchId = CurrentBranchId::getBranchId();
-
-        Cart::query() // returns query builder for Cart Model
-            ->where('cookie_id', request()->cookie('cart_id'))
-            ->where('restaurant_id', request()->route('restaurant')->id)
-            ->where('branch_id', $branchId)
-            ->delete();
+        $this->query()->delete();
+        $this->reset();
     }
 
     public function total(): float
     {
-        // return (float) Cart::join('products', 'products.id', '=', 'carts.product_id')
-        //     ->selectRaw('SUM(carts.quantity * COALESCE(products.compare_price, products.price)) as total')
-        //     ->value('total');
+        return $this->get()->sum(fn (Cart $item) => $item->quantity * $item->product->selling_price);
+    }
 
-        return $this->get()->sum(function ($item) {
-            if($item->product->compare_price){
-                return $item->quantity * $item->product->compare_price;
-            } else {
-                return $item->quantity * $item->product->price;
-            }
-        });
+    private function query(): Builder
+    {
+        return Cart::query()->forRestaurant()->forBranch();
+    }
+
+    private function reset(): void
+    {
+        $this->items = null;
+        $this->quantity = null;
     }
 }

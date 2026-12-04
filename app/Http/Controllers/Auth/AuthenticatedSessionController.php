@@ -28,6 +28,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        if ($request->input('_dialog') !== 'LOGIN') {
+            return redirect()->intended(route('profile.edit'));
+        }
+
         $previousUrl = url()->previous();
 
         $cleanUrl = preg_replace('/([?&])dialog=[^&]+(&|$)/', '$1', $previousUrl);

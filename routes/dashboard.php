@@ -46,6 +46,7 @@ Route::group([
             'categories' => CategoryController::class,
             'roles' => RolesController::class,
             'admins' => AdminsController::class,
-            'orders' => OrdersController::class,
         ]);
+
+        Route::resource('orders', OrdersController::class)->only(['index']);
     });

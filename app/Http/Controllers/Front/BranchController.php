@@ -17,26 +17,46 @@ class BranchController extends Controller
      */
     public function index(Restaurant $restaurant)
     {
+        if (request()->boolean('resume') && ($branchId = CurrentBranchId::getBranchId())) {
+            $branch = $restaurant->branches()->where('status', 'active')->find($branchId);
+            if ($branch) {
+                return redirect()->route('restaurant.menu.index', [$restaurant, $branch]);
+            }
+        }
+
         $branches = $restaurant->branches()
             ->where('status', 'active')
             ->get();
 
-        return view('front.branch', compact('restaurant', 'branches'));
+        $next = request()->query('next', 'menu');
+        $next = in_array($next, ['cart', 'contact'], true) ? $next : 'menu';
+        $query = request()->query('q');
+        $query = is_string($query) ? mb_substr($query, 0, 160) : '';
+
+        return view('front.branch', compact('restaurant', 'branches', 'next', 'query'));
     }
 
     public function select(Restaurant $restaurant, Branch $branch)
     {
+        $destination = request()->validate([
+            'next' => ['nullable', 'in:menu,cart,contact'],
+            'q' => ['nullable', 'string', 'max:160'],
+        ]);
         $branch = $restaurant->branches()->where('status', 'active')->findOrFail($branch->id);
         $currentBranch = CurrentBranchId::getBranchId();
 
-        if ($currentBranch && $currentBranch != $branch->id) {
-            Cart::where('cookie_id', request()->cookie('cart_id'))
-                ->where('restaurant_id', $restaurant->id)
+        if (Cart::currentCookieId() && $currentBranch && $currentBranch != $branch->id) {
+            Cart::where('restaurant_id', $restaurant->id)
                 ->delete();
         } // delete the cart after customer change branch
 
         Cookie::queue("res_{$restaurant->id}_branch", $branch->id, 60*24*30);
 
-        return redirect()->route('restaurant.menu.index', [$restaurant, $branch]);
+        $next = $destination['next'] ?? 'menu';
+        $parameters = [$restaurant, $branch];
+        if ($next === 'menu' && !empty($destination['q'])) {
+            $parameters['q'] = $destination['q'];
+        }
+        return redirect()->route("restaurant.{$next}.index", $parameters);
     }
 }

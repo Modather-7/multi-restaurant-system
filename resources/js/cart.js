@@ -1,94 +1,84 @@
-(function ($) {
+const cart = document.querySelector('[data-cart-currency]');
+const wrapper = cart.querySelector('#cart-wrapper');
+const error = cart.querySelector('[data-cart-error]');
+const checkout = cart.querySelector('[data-cart-checkout]');
+const currency = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: cart.dataset.cartCurrency,
+    minimumFractionDigits: 0,
+});
+let pending = 0;
 
-    const formatter = new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'EGP'
-    });
-
-    function currency(amount) {
-        return formatter.format(amount || 0);
+function updateTotals() {
+    let subtotal = 0;
+    let quantity = 0;
+    for (const row of wrapper.querySelectorAll('.cart-item')) {
+        const count = Number(row.querySelector('.item-quantity').value);
+        const total = count * Number(row.dataset.price);
+        row.querySelector('.cart-total').textContent = currency.format(total);
+        subtotal += total;
+        quantity += count;
     }
-
-    function recalculateCart() {
-        let subtotal = 0;
-
-        $('.cart-item').each(function () {
-
-            const price = parseFloat($(this).attr('data-price')) || 0;
-            const qty = parseInt($(this).find('.item-quantity').val()) || 0;
-
-            const total = price * qty;
-
-            $(this).find('.cart-total').text(currency(total));
-
-            subtotal += total;
-        });
-
-        $('.summary-row').eq(0).find('span:last').text(currency(subtotal));
-        $('.summary-row.total').find('span:last').text(currency(subtotal));
+    for (const total of wrapper.querySelectorAll('[data-cart-total]')) {
+        total.textContent = currency.format(subtotal);
     }
+    document.querySelector('#cart-badge-nav').textContent = quantity;
+}
 
-    // UPDATE QTY (backend sync)
-    $('.item-quantity').on('change', function () {
+checkout?.addEventListener('click', event => {
+    if (pending) event.preventDefault();
+});
 
-        $.ajax({
-            url: `/${locale}/${restaurant_slug}/${branch_slug}/cart/${$(this).data('id')}`,
-            method: 'PUT',
-            data: {
-                quantity: $(this).val(),
-                _token: csrf_token
+wrapper.addEventListener('click', async event => {
+    const button = event.target.closest('button');
+    const row = button?.closest('.cart-item');
+    if (!row || row.getAttribute('aria-busy') === 'true') return;
+
+    const minus = row.querySelector('.qty-minus');
+    const plus = row.querySelector('.qty-plus');
+    const remove = row.querySelector('.remove-item');
+    if (button !== minus && button !== plus && button !== remove) return;
+
+    const input = row.querySelector('.item-quantity');
+    const nextQuantity = Math.max(1, Math.min(50, Number(input.value) + (button === plus ? 1 : -1)));
+    const deleting = button === remove;
+    error.hidden = true;
+    row.setAttribute('aria-busy', 'true');
+    minus.disabled = plus.disabled = remove.disabled = true;
+    pending++;
+    checkout.setAttribute('aria-disabled', 'true');
+
+    try {
+        const response = await fetch(row.dataset.cartUrl, {
+            method: deleting ? 'DELETE' : 'PUT',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': cart.dataset.csrf,
             },
-            success: function () {
-                recalculateCart();
-            }
+            body: deleting ? undefined : JSON.stringify({ quantity: nextQuantity }),
         });
-    });
+        if (!response.ok || response.redirected) throw new Error('Cart request failed');
 
-    // REMOVE ITEM
-    $(document).on('click', '.remove-item', function (e) {
-        e.preventDefault();
-
-        const id = $(this).data('id');
-
-        $.ajax({
-            url: `/${locale}/${restaurant_slug}/${branch_slug}/cart/${$(this).data('id')}`,
-            type: 'POST',
-            data: {
-                _method: 'DELETE',
-                _token: csrf_token
-            },
-            success: function (res) {
-
-                $(`#${id}`).remove();
-
-                recalculateCart();
-
-                if ($('.cart-item').length === 0) {
-                    $('#cart-wrapper').html($('#empty-cart-template').html());
-                }
+        if (deleting) {
+            const adjacentRow = row.nextElementSibling ?? row.previousElementSibling;
+            row.remove();
+            if (!wrapper.querySelector('.cart-item')) {
+                wrapper.replaceChildren(document.querySelector('#empty-cart-template').content.cloneNode(true));
             }
-        });
-    });
-
-    // PLUS
-    $('.qty-plus').on('click', function () {
-        let input = $(this).siblings('.item-quantity');
-        input.val(parseInt(input.val()) + 1);
-        recalculateCart();
-        input.trigger('change');
-    });
-
-    // MINUS
-    $('.qty-minus').on('click', function () {
-        let input = $(this).siblings('.item-quantity');
-        let qty = parseInt(input.val());
-
-        if (qty > 1) {
-            input.val(qty - 1);
-            recalculateCart();
-            input.trigger('change');
+            (adjacentRow?.querySelector('.remove-item') ?? wrapper.querySelector('a'))?.focus();
+        } else {
+            input.value = nextQuantity;
         }
-    });
-
-
-})(jQuery);
+        updateTotals();
+    } catch {
+        error.hidden = false;
+    } finally {
+        pending--;
+        row.removeAttribute('aria-busy');
+        minus.disabled = Number(input.value) <= 1;
+        plus.disabled = Number(input.value) >= 50;
+        remove.disabled = false;
+        if (!pending) checkout.removeAttribute('aria-disabled');
+    }
+});

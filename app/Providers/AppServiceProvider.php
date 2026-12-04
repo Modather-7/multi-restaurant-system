@@ -19,9 +19,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(CartRepository::class, function(){
-            return new CartModelRepository();
-        });
+        $this->app->scoped(CartRepository::class, CartModelRepository::class);
     }
 
     /**
@@ -30,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::useBootstrapFour();
+        URL::defaults(['locale' => config('app.locale')]);
 
         if (app()->environment('production')) {
             URL::forceScheme('https');

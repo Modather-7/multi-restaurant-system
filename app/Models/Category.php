@@ -47,7 +47,7 @@ class Category extends Model
         });
 
         static::creating(function($category) {
-            $category->slug = Str::slug($category);
+            $category->slug = Str::slug($category->name) ?: (string) Str::uuid();
         });
     }
 

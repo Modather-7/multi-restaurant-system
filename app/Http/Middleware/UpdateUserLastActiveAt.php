@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use Carbon\Carbon;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,11 +16,9 @@ class UpdateUserLastActiveAt
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if($user){
-            $user->forceFill([ // I didn't add it to User model fillable so I user forceFill method
-                'last_active_at' => Carbon::now(), // Carbon is a php package for the date time
-            ])
-            ->save();
+        $now = now();
+        if ($user && ($user->last_active_at === null || $user->last_active_at->lte($now->copy()->subMinutes(5)))) {
+            $user->forceFill(['last_active_at' => $now])->save();
         }
         return $next($request);
     }

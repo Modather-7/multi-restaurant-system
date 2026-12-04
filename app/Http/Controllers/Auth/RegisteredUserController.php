@@ -46,6 +46,10 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
+        if ($request->input('_dialog') !== 'REGISTER') {
+            return redirect()->route('profile.edit');
+        }
+
         $previousUrl = url()->previous();
 
         $cleanUrl = preg_replace('/([?&])dialog=[^&]+(&|$)/', '$1', $previousUrl);

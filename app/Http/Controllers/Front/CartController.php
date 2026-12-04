@@ -2,23 +2,18 @@
 
 namespace App\Http\Controllers\Front;
 
-use App\Helpers\CurrentBranchId;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Front\CartRequest;
 use App\Models\Branch;
 use App\Models\Cart;
-use App\Models\Product;
 use App\Models\Restaurant;
 use App\Repositories\Cart\CartRepository;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class CartController extends Controller
 {
-    protected $cart;
-    public function __construct(CartRepository $cart)
-    {
-        $this->cart = $cart;
-    }
+    public function __construct(private CartRepository $cart) {}
 
     /**
      * Display a listing of the resource.
@@ -35,23 +30,15 @@ class CartController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(CartRequest $request, Restaurant $restaurant, CartRepository $cart)
+    public function store(CartRequest $request, Restaurant $restaurant, Branch $branch)
     {
-        $branchId = CurrentBranchId::getBranchId();
-
-        if (! $branchId) {
-            return redirect()->route('restaurant.branches', $restaurant);
+        $data = $request->validated();
+        $product = $restaurant->products()->availableAtBranch($branch)->find($data['product_id']);
+        if ($product === null) {
+            throw ValidationException::withMessages(['product_id' => __('validation.exists', ['attribute' => 'product'])]);
         }
 
-        $branch = Branch::findOrFail($branchId);
-
-        $product = Product::findOrFail($request->post('product_id'));
-
-        if ($product->restaurant_id !== $restaurant->id) {
-            abort(403);
-        }
-
-        $cart->add($product, $request->post('quantity'), $request->post('notes'));
+        $this->cart->add($product, $data['quantity'], $data['notes'] ?? null);
 
         if($request->expectsJson()){
             return response()->json([

@@ -3,6 +3,7 @@
 namespace App\Imports;
 
 use App\Models\Product;
+use App\Models\Branch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\ToModel;
@@ -10,6 +11,8 @@ use Maatwebsite\Excel\Concerns\WithHeadingRow; // بدونها Laravel Excel ه�
 
 class ProductsImport implements ToModel, WithHeadingRow
 {
+    private ?array $branchIds = null;
+
     public function __construct(protected int $restaurantId)
     {
         //
@@ -30,9 +33,8 @@ class ProductsImport implements ToModel, WithHeadingRow
 
         $product->save();
 
-        $product->branches()->sync(
-            $product->restaurant->branches->pluck('id')
-        );
+        $this->branchIds ??= Branch::where('restaurant_id', $this->restaurantId)->pluck('id')->all();
+        $product->branches()->attach($this->branchIds);
 
         return null;
     }

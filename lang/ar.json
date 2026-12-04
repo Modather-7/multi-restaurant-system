@@ -1,5 +1,8 @@
 {
+    "Quantity": "الكمية",
     "home": "الصفحة الرئيسية",
+    "Choose a Restaurant": "اختر مطعمًا",
+    "No restaurants are available right now.": "لا توجد مطاعم متاحة حاليًا.",
     "Menu": "المنيو",
     "contact": "اتصل بنا",
     "cart": "السلة",
@@ -35,6 +38,7 @@
     "Choose": "اختر",
     "Choose :name": "اختر :name",
     "Choose Branch": "اختر الفرع",
+    "Change branch": "تغيير الفرع",
     "Choose File": "اختر ملف",
     "Choose Image": "اختر صورة",
     "Click here to re-send the verification email.": "اضغط هنا لإعادة إرسال بريد التحقق.",
@@ -310,6 +314,11 @@
     "Online Payment (Coming Soon)": "الدفع الإلكتروني (قريباً)",
     "Order Summary": "ملخص الطلب",
     "Subtotal": "المجموع الفرعي",
+    "Browse categories": "تصفح التصنيفات",
+    "Search dishes or categories": "ابحث عن منتج أو تصنيف",
+    "No dishes or categories match your search.": "مفيش منتجات أو تصنيفات مطابقة للبحث.",
+    "Decrease quantity": "تقليل الكمية",
+    "Increase quantity": "زيادة الكمية",
     "Total": "الإجمالي",
     "Place Order": "تأكيد الطلب",
     "Contact Us": "تواصل معنا",
@@ -324,5 +333,10 @@
     "Add notes, allergies...": "أضف ملاحظات، حساسية غذائية، أو تعليمات خاصة...",
     "Add To Cart": "إضافة إلى السلة",
     "Permissions": "الأذونات",
-    "Cart is empty!": "السلة فارغة!"
+    "Cart is empty!": "السلة فارغة!",
+    "Could not update your cart. Please try again.": "تعذّر تحديث السلة. جرّب مرة تانية.",
+    "Remove item": "حذف المنتج",
+    "Your order was placed successfully.": "تم إرسال طلبك بنجاح.",
+    "No branches are available right now.": "مفيش فروع متاحة دلوقتي.",
+    "This branch has no dishes available right now.": "مفيش منتجات متاحة في الفرع ده دلوقتي."
 }

@@ -1,6 +1,10 @@
 {
+  "_chunk-CRqLvTTr.js": {
+    "file": "assets/chunk-CRqLvTTr.js",
+    "name": "chunk"
+  },
   "resources/css/app.css": {
-    "file": "assets/app-BC2iMmb2.css",
+    "file": "assets/app-CWE1YsmF.css",
     "name": "app",
     "names": [
       "app.css"
@@ -9,27 +13,33 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-89mmwHIV.js",
+    "file": "assets/app-fb0ROfXa.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_chunk-CRqLvTTr.js"
+    ]
   },
   "resources/js/cart.js": {
-    "file": "assets/cart-LZlGoQda.js",
+    "file": "assets/cart-DD4cxiMl.js",
     "name": "cart",
     "src": "resources/js/cart.js",
     "isEntry": true
   },
   "resources/js/checkout.js": {
-    "file": "assets/checkout-D9kBbbNC.js",
+    "file": "assets/checkout-F2ZAskc0.js",
     "name": "checkout",
     "src": "resources/js/checkout.js",
     "isEntry": true
   },
   "resources/js/front.js": {
-    "file": "assets/front-DBC1JuEU.js",
+    "file": "assets/front-CviC_zDi.js",
     "name": "front",
     "src": "resources/js/front.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_chunk-CRqLvTTr.js"
+    ]
   }
 }

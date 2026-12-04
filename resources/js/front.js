@@ -1,3 +1,5 @@
+import 'bootstrap/js/dist/collapse';
+
 document.addEventListener('DOMContentLoaded', function () {
     const overlay = document.querySelector('[data-auth-overlay]');
     const panes = overlay ? overlay.querySelectorAll('[data-auth-pane]') : [];

@@ -11,6 +11,9 @@ class Currency
         if($currency === null){
             $currency = config('app.currency', 'EGP');
         }
+        $formatter->setTextAttribute(NumberFormatter::CURRENCY_CODE, $currency);
+        $formatter->setAttribute(NumberFormatter::MIN_FRACTION_DIGITS, 0);
+
         return $formatter->formatCurrency($amount, $currency);
     }
 }

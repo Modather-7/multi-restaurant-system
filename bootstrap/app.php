@@ -24,11 +24,11 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('admin/*')) {
                 return route('admin.login');
             }
-            return '/';
+            return route('login', ['locale' => $request->route('locale') ?? app()->getLocale()]);
         });
 
         $middleware->redirectUsersTo(function ($request) {
-            if (auth('admin')->check()) {
+            if ($request->is('admin/*') && auth('admin')->check()) {
                 return route('dashboard.dashboard');
             }
             return route('profile.edit');

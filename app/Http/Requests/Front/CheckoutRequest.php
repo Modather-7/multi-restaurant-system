@@ -4,6 +4,7 @@ namespace App\Http\Requests\Front;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class CheckoutRequest extends FormRequest
 {
@@ -27,9 +28,13 @@ class CheckoutRequest extends FormRequest
             'customer_name' => ['required', 'string', 'max:100'],
             'customer_phone' => ['required', 'digits_between:11,15'],
             'customer_email' => ['nullable', 'email', 'max:255'],
-            'delivery_area_id' => ['required_if:order_type,delivery', 'nullable', 'exists:delivery_areas,id'],
-            'street_address' => ['required_if:order_type,delivery', 'nullable', 'string', 'max:500'],
-            'payment_method' => ['required'],
+            'delivery_area_id' => [
+                'exclude_unless:order_type,delivery',
+                'required',
+                Rule::exists('delivery_areas', 'id')->where('branch_id', $this->route('branch')->id),
+            ],
+            'street_address' => ['exclude_unless:order_type,delivery', 'required', 'string', 'max:255'],
+            'payment_method' => ['required', 'in:cod'],
         ];
     }
 }

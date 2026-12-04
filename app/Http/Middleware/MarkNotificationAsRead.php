@@ -15,15 +15,11 @@ class MarkNotificationAsRead
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $notification_id = $request->query('notification_id');
-        if($notification_id){
-            $user = $request->user();
-            if($user){
-                $notification = $user->unreadNotifications()->find($notification_id);
-                if($notification){
-                    $notification->markAsRead();
-                }
-            }
+        $notificationId = $request->query('notification_id');
+        if (is_string($notificationId) && $notificationId !== '') {
+            $request->user()?->unreadNotifications()
+                ->whereKey($notificationId)
+                ->update(['read_at' => now()]);
         }
         return $next($request);
     }

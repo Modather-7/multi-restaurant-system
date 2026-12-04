@@ -23,7 +23,7 @@ class CartRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'product_id' => ['required', 'integer', 'exists:products,id'],
+            'product_id' => ['required', 'integer'],
             'quantity' => ['required', 'integer', 'min:1', 'max:50'],
             'notes'    => ['nullable', 'string', 'max:200'],
         ];

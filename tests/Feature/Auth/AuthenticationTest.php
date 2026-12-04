@@ -3,7 +3,7 @@
 use App\Models\User;
 
 test('login screen can be rendered', function () {
-    $response = $this->get('/login');
+    $response = $this->get('/en/login');
 
     $response->assertStatus(200);
 });
@@ -11,22 +11,22 @@ test('login screen can be rendered', function () {
 test('users can authenticate using the login screen', function () {
     $user = User::factory()->create();
 
-    $response = $this->post('/login', [
+    $response = $this->post('/en/login', [
         'email' => $user->email,
-        'password' => 'password',
+        'password' => '12345678',
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard.dashboard', absolute: false));
+    $response->assertRedirect(route('profile.edit'));
 });
 
 test('users can not authenticate with invalid password', function () {
     $user = User::factory()->create();
 
-    $this->post('/login', [
+    $this->from('/en/login')->post('/en/login', [
         'email' => $user->email,
         'password' => 'wrong-password',
-    ]);
+    ])->assertSessionHasErrors('email');
 
     $this->assertGuest();
 });
@@ -34,8 +34,8 @@ test('users can not authenticate with invalid password', function () {
 test('users can logout', function () {
     $user = User::factory()->create();
 
-    $response = $this->actingAs($user)->post('/logout');
+    $response = $this->actingAs($user)->from('/en/login')->post('/en/logout');
 
     $this->assertGuest();
-    $response->assertRedirect('/');
+    $response->assertRedirect('/en/login');
 });

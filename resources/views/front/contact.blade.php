@@ -19,9 +19,13 @@
                     <h6 class="mb-1">{{ trans('Restaurant') }}: {{ $restaurant->name }}</h6>
                 </div>
 
-                <div class="contact-item mb-3">
-                    <h6 class="mb-1">{{ trans('Phone Number') }}: 0100000000</h6>
-                </div>
+                @if ($branch->phone)
+                    <div class="contact-item mb-3">
+                        <h6 class="mb-1">{{ trans('Phone Number') }}:
+                            <a dir="ltr" href="tel:{{ preg_replace('/[^+0-9]/', '', $branch->phone) }}">{{ $branch->phone }}</a>
+                        </h6>
+                    </div>
+                @endif
 
                 {{-- <div class="contact-item mb-3">
                     <h6 class="mb-1">{{ trans('Email') }}</h6>
@@ -33,7 +37,7 @@
                 <div class="col-lg-6 text-center">
                     <div class="hero-image-wrapper">
 
-                        <img src="{{ asset('assets/images/hero/foodgrids.png') }}" alt="Hero Image"
+                        <img src="{{ asset('assets/images/hero/FoodGrids.png') }}" alt=""
                             class="hero-image">
 
                     </div>

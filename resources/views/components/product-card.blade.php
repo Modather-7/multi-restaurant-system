@@ -1,43 +1,40 @@
-<div class="single-product">
-    <div class="product-image">
-        <a href="{{ route('restaurant.menu.show', [$product->restaurant, $branch, $product->slug]) }}">
-            <img src="{{ $product->image_url }}" alt="{{ $product->name }}">
-        </a>
+@php
+    $price = $product->selling_price;
+    $discount = $product->price > 0 && $price < $product->price
+        ? round(100 * (1 - $price / $product->price))
+        : 0;
+@endphp
 
-        @if($product->sale_percent)
-            <span class="sale-tag">-{{ round($product->sale_percent) }}%</span>
+<a class="menu-card" href="{{ route('restaurant.menu.show', [$restaurant, $branch, $product->slug]) }}"
+    aria-labelledby="menu-product-{{ $product->id }}">
+    <div class="menu-card-photo">
+        <i class="lni lni-dinner" aria-hidden="true"></i>
+        @if ($product->image)
+            <img src="{{ $product->image_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden = true">
         @endif
-        @if($product->new)
-            <span class="new-tag">New</span>
+        @if ($discount > 0)
+            <span class="menu-card-discount"><bdi dir="ltr">−{{ $discount }}%</bdi></span>
         @endif
-
-        {{-- <div class="button">
-            <a href="{{ route('restaurant.menu.show', [$product->restaurant, $branch, $product->slug]) }}" class="btn">
-                <i class="lni lni-cart"></i> View Details
-            </a>
-        </div> --}}
     </div>
-
-    <div class="product-info">
-        <h4 class="title">
-            <a href="{{ route('restaurant.menu.show', [$product->restaurant, $branch, $product->slug]) }}">{{ $product->name }}</a>
-        </h4>
-
-        <p class="text-muted small mb-2" style="min-height: 40px;">
-            {{ Str::limit($product->ingredients, 45) }}
-        </p>
-
-        <div class="price">
-            <span>
-                {{ App\Helpers\Currency::format($product->compare_price ?? $product->price) }}
-            </span>
-
-            @if($product->compare_price && $product->compare_price < $product->price)
-                <span class="discount-price"
-                    style="text-decoration: line-through; color: #999; font-size: 14px; margin-left: 10px;">
-                    {{ App\Helpers\Currency::format($product->price) }}
-                </span>
+    <div class="menu-card-body">
+        <h4 id="menu-product-{{ $product->id }}"><bdi>{{ $product->name }}</bdi></h4>
+        @if ($product->ingredients)
+            <p dir="auto">{{ $product->ingredients }}</p>
+        @endif
+        <div class="menu-card-price">
+            <strong><bdi>{{ App\Helpers\Currency::format($price) }}</bdi></strong>
+            @if ($price < $product->price)
+                <del><bdi>{{ App\Helpers\Currency::format($product->price) }}</bdi></del>
             @endif
         </div>
     </div>
-</div>
+</a>
+
+<form class="menu-card-add" method="POST" action="{{ route('restaurant.cart.store', [$restaurant, $branch]) }}">
+    @csrf
+    <input type="hidden" name="product_id" value="{{ $product->id }}">
+    <input type="hidden" name="quantity" value="1">
+    <button type="submit" aria-label="{{ __('Add To Cart') }} — {{ $product->name }}">
+        <i class="lni lni-cart-full" aria-hidden="true"></i>
+    </button>
+</form>

@@ -20,6 +20,9 @@ class FrontLayout extends Component
         $this->title = $title;
         $this->restaurant = request()->route('restaurant');
         $this->branch = request()->route('branch');
+        if (!$this->branch && $this->restaurant && ($branchId = \App\Helpers\CurrentBranchId::getBranchId())) {
+            $this->branch = $this->restaurant->branches()->where('status', 'active')->find($branchId);
+        }
     }
 
     /**

@@ -1,32 +1,39 @@
-document.addEventListener('DOMContentLoaded', function () {
-
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.querySelector('[data-checkout]');
+    if (!form) return;
     const deliveryBox = document.getElementById('delivery-box');
-    const radios = document.querySelectorAll('input[name="order_type"]');
+    const area = deliveryBox.querySelector('select[name="delivery_area_id"]');
+    const address = deliveryBox.querySelector('textarea');
+    const submit = form.querySelector('button[type="submit"]');
+    const orderTypes = document.querySelectorAll('input[name="order_type"]');
     const deliveryFee = document.getElementById('delivery-fee');
+    const total = document.getElementById('total-price');
+    const zeroFee = deliveryFee.textContent.trim();
+    const subtotal = total.textContent.trim();
 
-    function handleOrderTypeChange(value) {
+    function updateSummary() {
+        const delivery = document.querySelector('input[name="order_type"]:checked').value === 'delivery';
+        const selectedArea = delivery ? area.selectedOptions[0] : null;
 
-        if (value === 'delivery') {
-            deliveryBox.classList.remove('d-none');
-            deliveryFee.innerText = "Calculated";
-        }
-
-        if (value === 'pickup') {
-            deliveryBox.classList.add('d-none');
-            deliveryFee.innerText = "0 EGP";
-        }
+        deliveryBox.classList.toggle('d-none', !delivery);
+        area.disabled = address.disabled = !delivery;
+        area.required = address.required = delivery;
+        deliveryFee.textContent = selectedArea?.dataset.fee ?? zeroFee;
+        total.textContent = selectedArea?.dataset.total ?? subtotal;
     }
 
-    radios.forEach(radio => {
-        radio.addEventListener('change', function () {
-            handleOrderTypeChange(this.value);
-        });
+    area.addEventListener('change', updateSummary);
+    orderTypes.forEach((orderType) => orderType.addEventListener('change', updateSummary));
+    form.addEventListener('submit', event => {
+        if (submit.disabled) {
+            event.preventDefault();
+            return;
+        }
+        submit.disabled = true;
     });
-
-    // init state
-    const checked = document.querySelector('input[name="order_type"]:checked');
-    if (checked) {
-        handleOrderTypeChange(checked.value);
-    }
-
+    window.addEventListener('pageshow', () => {
+        submit.disabled = false;
+        updateSummary();
+    });
+    updateSummary();
 });

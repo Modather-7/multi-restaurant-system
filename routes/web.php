@@ -9,6 +9,8 @@ use App\Http\Controllers\Front\MenuController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/', [HomeController::class, 'restaurants'])->name('restaurants.index');
+
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -50,7 +52,7 @@ Route::group([
 
                 Route::get('/contact', [ContactController::class, 'index'])->name('contact.index');
 
-                Route::resource('cart', CartController::class);
+                Route::resource('cart', CartController::class)->only(['index', 'store', 'update', 'destroy']);
 
                 Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout');
                 Route::post('/checkout', [CheckoutController::class, 'store']);
